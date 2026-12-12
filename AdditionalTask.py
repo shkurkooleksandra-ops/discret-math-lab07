@@ -69,7 +69,7 @@ def classify_grammar(nonterminals, terminals, start, rules):
 
 
 def main():
-    print("Додаткове завдання. Визначення типу граматики")
+    print("Визначення типу граматики")
     print("Кожний символ - один знак. Порожній ланцюжок позначайте eps.")
     try:
         nonterminals = read_symbols("Нетермінали через пробіл (наприклад, S A B): ")
