@@ -43,19 +43,24 @@ def classify_grammar(nonterminals, terminals, start, rules):
             raise ValueError("Зліва кожного правила має бути хоча б один нетермінал.")
 
     context_free = all(len(left) == 1 for left, right in rules)
-    right_forms, left_forms = [], []
-    for left, right in rules:
-        only_terminals = set(right) <= terminals
-        right_forms.append(only_terminals or bool(right) and right[-1] in nonterminals and set(right[:-1]) <= terminals)
-        left_forms.append(only_terminals or bool(right) and right[0] in nonterminals and set(right[1:]) <= terminals)
 
-    if context_free and (all(right_forms) or all(left_forms)):
-        direction = "праволінійні" if all(right_forms) else "ліволінійні"
-        return 3, f"Зліва один нетермінал. Усі правила {direction}; порожні й одиничні правила дозволено."
+    regular_forms = []
+    for left, right in rules:
+        regular_forms.append(
+            (len(right) == 1 and right in terminals)
+            or (len(right) == 2 and right[0] in terminals and right[1] in nonterminals)
+            or (left == start and not right)
+        )
+
+    if context_free and all(regular_forms):
+        return 3, ("Зліва кожного правила один нетермінал. "
+                   "Усі правила мають вигляд A -> aB або A -> a; "
+                   f"для початкового символу дозволено {start} -> eps.")
     if context_free:
-        bad = next((i for i in range(len(rules)) if not right_forms[i] and not left_forms[i]), None)
-        reason = f"Правило {rule_text(rules[bad])} не лінійне." if bad is not None else "Змішані право- та ліволінійні правила."
-        return 2, "Зліва кожного правила один нетермінал. Не тип 3: " + reason
+        bad = next(rule for rule, regular in zip(rules, regular_forms) if not regular)
+        return 2, ("Зліва кожного правила один нетермінал. "
+                   f"Не тип 3: правило {rule_text(bad)} не має дозволеної форми "
+                   f"A -> aB, A -> a або {start} -> eps.")
 
     start_on_right = any(start in right for left, right in rules)
     shortening = [(left, right) for left, right in rules if len(left) > len(right)
@@ -63,7 +68,7 @@ def classify_grammar(nonterminals, terminals, start, rules):
     witness = next(rule for rule in rules if len(rule[0]) > 1)
     reason = f"Не типи 3 і 2: у правилі {rule_text(witness)} зліва кілька символів. "
     if not shortening:
-        return 1, reason + "Правила не скорочують довжину; S -> eps дозволено лише без S у правих частинах."
+        return 1, reason + f"Правила не скорочують довжину; {start} -> eps дозволено лише без {start} у правих частинах."
     rule = shortening[0]
     return 0, reason + f"Не тип 1: {rule_text(rule)} - недозволене скорочення {len(rule[0])} -> {len(rule[1])}."
 
